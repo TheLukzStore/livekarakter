@@ -1,51 +1,62 @@
-# THELUKZ HRD GALAK 3D
+# THELUKZ HRD GALAK 3D — tes AI gratis
 
-Prototipe game web kantor wawancara 3D menggunakan HTML, CSS, JavaScript, dan Three.js. UI dibuat untuk layar portrait Android. Three.js dimuat dari CDN, jadi koneksi internet dibutuhkan saat membuka game.
+Paket ini membuat game dapat mengirim komentar ke backend Cloudflare Worker, lalu backend memanggil Gemini API. Fallback lokal tetap aktif jika URL belum dipasang atau AI gagal.
 
-## Cara menjalankan dari HP Android
+## Yang diperlukan
+- HP Android + Chrome
+- Akun Cloudflare
+- Akun Google untuk Google AI Studio
+- Internet
+- Paket free tier yang tersedia untuk akun/model kamu. Kuota dan ketersediaan dapat berubah.
 
-### Opsi A — paling mudah (hosting statis)
-1. Ekstrak ZIP.
-2. Unggah `index.html` ke layanan hosting statis yang kamu gunakan (misalnya GitHub Pages, Netlify, atau Vercel).
-3. Buka URL situs di Chrome Android.
-4. Gunakan orientasi portrait. Jika perlu, pilih Chrome ⋮ → **Tambahkan ke layar utama**.
-5. Pastikan internet aktif karena Three.js diambil dari CDN.
+## A. Dapatkan Gemini API key
+1. Buka https://aistudio.google.com/apikey
+2. Login, buat API key.
+3. Jangan kirim API key ke orang lain dan jangan tempelkan ke `index.html`.
+4. Simpan sementara di tempat aman untuk dimasukkan sebagai secret Worker.
 
-### Opsi B — uji lokal lewat editor Android
-1. Pasang editor kode Android yang dapat menjalankan local web server.
-2. Buka folder proyek dan jalankan server statis pada folder ini.
-3. Buka alamat lokal yang diberikan server, biasanya `http://127.0.0.1:PORT`.
-4. Jika file dibuka langsung dengan `file://` dan modul Three.js diblokir, gunakan server lokal.
+## B. Buat backend gratis di Cloudflare
+1. Buka https://dash.cloudflare.com/ dan login/daftar.
+2. Cari **Workers & Pages**.
+3. Pilih **Create** → **Worker** (nama menu dapat berubah), lalu deploy worker kosong.
+4. Buka Worker → **Edit code**.
+5. Ganti seluruh kode contoh dengan isi `worker.js` dalam ZIP ini, lalu **Deploy**.
+6. Buka **Settings** → **Variables and Secrets** (nama menu dapat sedikit berbeda).
+7. Tambahkan secret bernama `GEMINI_API_KEY`, isi dengan key dari AI Studio. Simpan lalu deploy/restart jika diminta.
+8. Salin URL Worker, bentuknya kira-kira `https://nama-worker.nama-akun.workers.dev`. Gunakan URL milikmu sendiri.
 
-## Kontrol
-- Tombol contoh komentar: mengirim komentar simulasi.
-- Kolom komentar + **Kirim**: mengetes jawaban dialog.
-- 🔊 Suara: mengaktifkan/menonaktifkan suara.
-- ⚙️: kualitas, TTS, animasi, komposisi kamera.
-- ⛶: fullscreen jika didukung browser.
+## C. Hubungkan game ke Worker
+1. Buka `index.html` di editor kode Android.
+2. Cari teks `PASTE_CLOUDFLARE_WORKER_URL_HERE`.
+3. Ganti hanya teks itu dengan URL Worker milikmu, misalnya `https://nama-worker.nama-akun.workers.dev`.
+4. Simpan file.
+5. Unggah `index.html` ke hosting statis seperti Cloudflare Pages atau Netlify. Untuk uji sederhana, kamu juga dapat menjalankannya lewat local web server Android yang menyajikan file via HTTP.
+6. Buka situs di Chrome. Coba komentar "Saya belum punya pengalaman kerja." Jika backend benar, status akan berubah menjadi "AI aktif • respons dari backend".
 
-## Fitur yang sudah ada dalam prototipe
-- Ruang kantor 3D berbentuk blocky: lantai, dinding, plafon, panel lampu, meja, monitor, keyboard, pintu, kursi tunggu, dan tanaman sederhana.
-- Karakter HRD blocky dengan jas gelap, dasi merah, ekspresi tegas, gerakan kepala/tangan, dan gerakan mulut saat TTS aktif.
-- NPC pelamar dan NPC ruang tunggu dengan animasi sederhana.
-- Kamera 3D dengan komposisi portrait.
-- Panel komentar simulasi, input, tombol kirim, dan jawaban berbasis aturan lokal.
-- Browser Text-to-Speech melalui `SpeechSynthesis` jika tersedia.
-- Tombol fullscreen dan pengaturan kualitas/animasi/kamera.
+## D. Tes backend sebelum hosting game
+Buka URL Worker langsung di Chrome. Jika muncul pesan bahwa metode harus POST, Worker merespons dan itu normal. Untuk tes POST, gunakan fitur API tester yang mengirim:
+- URL: URL Worker kamu
+- Method: POST
+- Header: `Content-Type: application/json`
+- Body: `{"comment":"Saya datang terlambat, Pak HRD."}`
 
-## Belum terintegrasi / batasan
-- **TikTok LIVE belum terhubung.** Komentar yang terlihat di sini adalah komentar simulasi lokal, bukan komentar sungguhan dari live.
-- **AI generatif belum terhubung.** Dialog saat ini memakai aturan/teks contoh lokal.
-- **Backend AI belum disertakan sebagai layanan siap produksi.** Untuk menghubungkan AI, buat endpoint backend sendiri yang menyimpan API key di server. Jangan pernah menaruh secret/API key di HTML atau JavaScript browser.
-- Belum ada sistem akun, ekonomi game, multiplayer, atau penyimpanan komentar.
-- TTS memakai suara yang disediakan perangkat/browser; ketersediaan suara Bahasa Indonesia berbeda-beda.
-- Model dan lingkungan dibuat dari geometri sederhana, bukan aset karakter Roblox asli.
+Respons sukses berbentuk `{"reply":"..."}`.
 
-## Titik integrasi backend AI (rancangan)
-Di dalam fungsi `respond(comment)`, ganti pemilihan jawaban lokal dengan permintaan `fetch('/api/chat', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({comment}) })`. Endpoint `/api/chat` harus berjalan di server milikmu, memvalidasi input, menerapkan rate limit, dan memanggil penyedia AI dari server. Jangan menerima API key dari browser.
+## Keamanan penting sebelum dipublikasikan
+- Kode Worker di paket ini menggunakan `Access-Control-Allow-Origin: *` agar gampang dites. Untuk penggunaan publik, batasi origin ke URL situsmu.
+- Tambahkan rate limiting agar orang tidak menghabiskan kuota API.
+- Jangan pernah memasukkan API key ke `index.html` atau mengirimkannya ke browser.
+- Jangan anggap free tier tanpa batas. Periksa kuota dan syarat provider di akunmu.
+- AI hanya aktif jika akun, key, kuota, jaringan, dan model tersedia.
 
 ## Troubleshooting
-- Layar kosong: pastikan dibuka melalui HTTP/HTTPS, internet aktif, dan Chrome diperbarui.
-- TTS tidak bersuara: cek volume media, izin suara, dan dukungan `speechSynthesis` pada browser.
-- FPS rendah: pilih kualitas Rendah, tutup tab lain, dan hindari perangkat panas saat live.
-- Fullscreen gagal: beberapa browser membatasi fullscreen; coba mode Tambahkan ke layar utama.
+- `AI aktif` tidak muncul: cek URL Worker dalam `index.html`, deploy Worker lagi, dan periksa apakah secret bernama persis `GEMINI_API_KEY`.
+- `502`: periksa status/error di Worker logs; mungkin key, kuota, model, atau jaringan.
+- Game tidak terbuka dari file manager: jalankan melalui HTTPS hosting atau server lokal, karena browser dapat membatasi JavaScript module dari `file://`.
+- Tidak ada suara: periksa volume media dan dukungan SpeechSynthesis di Chrome.
+- Paket ini belum membaca komentar TikTok LIVE. Ini hanya menghubungkan input simulasi ke AI.
+
+## File
+- `index.html` — game Three.js + UI + pemanggilan backend AI
+- `worker.js` — backend proxy yang menjaga API key di server
+- `README.md` — panduan lengkap
